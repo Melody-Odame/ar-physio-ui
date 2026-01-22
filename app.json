@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "ar-physio-ui",
+    "slug": "ar-physio-ui",
+    "version": "1.0.0",
+    "plugins": [
+      "expo-router",
+      "expo-asset",
+      "expo-camera",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "useFrameworks": "static"
+          },
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ],
+      "expo-font",
+      
+      "expo-localization"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": false
+    }
+  }
+}
