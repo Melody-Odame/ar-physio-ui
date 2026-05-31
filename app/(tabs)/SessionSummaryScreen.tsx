@@ -2,7 +2,11 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Force type assertion fallback if your node_modules type cache is corrupted:
+const storage = AsyncStorage as any;
 
 export default function SessionSummaryScreen() {
   const params = useLocalSearchParams();
@@ -24,14 +28,14 @@ export default function SessionSummaryScreen() {
   const handleReturnHome = async () => {
     try {
       // 1. Get current completed list
-      const saved = await AsyncStorage.getItem('completedToday');
+      const saved = await storage.getItem('completedToday');
       let list = saved ? JSON.parse(saved) : [];
       
       // 2. Add current injury if not already completed
       const injuryName = Array.isArray(injury) ? injury[0] : injury;
       if (!list.includes(injuryName)) {
         list.push(injuryName);
-        await AsyncStorage.setItem('completedToday', JSON.stringify(list));
+        await storage.setItem('completedToday', JSON.stringify(list));
       }
       
       // 3. Navigate back to Dashboard

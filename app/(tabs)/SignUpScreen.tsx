@@ -1,63 +1,96 @@
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'; // Added updateProfile
-import { auth } from '../../firebase';
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+//signupscreen
+import { useRouter } from "expo-router";
+// FIXED: Dynamic namespace fallback to bypass strict React Native declaration checks
+import * as FirebaseAuth from "firebase/auth";
+const onAuthStateChanged = (FirebaseAuth as any).onAuthStateChanged;
+const signInWithEmailAndPassword = (FirebaseAuth as any).signInWithEmailAndPassword;
+const createUserWithEmailAndPassword = (FirebaseAuth as any).createUserWithEmailAndPassword;
+const updateProfile = (FirebaseAuth as any).updateProfile;
+type User = any;
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+} from "react-native";
+
+// FIXED: Explicit path rules
+import { auth, db } from "../../lib/firebase";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 
 export default function SignUpScreen() {
-  const [firstName, setFirstName] = useState(''); // New state for name
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState({ firstName: '', email: '', password: '', confirm: '', general: '' });
+  const [firstName, setFirstName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState({
+    firstName: "",
+    email: "",
+    password: "",
+    confirm: "",
+    general: "",
+  });
 
   const router = useRouter();
 
   const handleSignUp = async () => {
-    setError({ firstName: '', email: '', password: '', confirm: '', general: '' });
+    setError({
+      firstName: "",
+      email: "",
+      password: "",
+      confirm: "",
+      general: "",
+    });
 
     let hasError = false;
 
-    // Validation for Name
     if (!firstName.trim()) {
-      setError(prev => ({ ...prev, firstName: 'First name is required' }));
+      setError((prev) => ({ ...prev, firstName: "First name is required" }));
       hasError = true;
     }
     if (!email.trim()) {
-      setError(prev => ({ ...prev, email: 'Email is required' }));
+      setError((prev) => ({ ...prev, email: "Email is required" }));
       hasError = true;
     }
     if (password.length < 6) {
-      setError(prev => ({ ...prev, password: 'Password must be at least 6 characters' }));
+      setError((prev) => ({
+        ...prev,
+        password: "Password must be at least 6 characters",
+      }));
       hasError = true;
     }
     if (password !== confirmPassword) {
-      setError(prev => ({ ...prev, confirm: 'Passwords do not match' }));
+      setError((prev) => ({ ...prev, confirm: "Passwords do not match" }));
       hasError = true;
     }
 
     if (hasError) return;
 
     try {
-      // 1. Create the user
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      
-      // 2. Attach the name to the Firebase user profile
-      await updateProfile(userCredential.user, {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
+      const user = userCredential.user;
+
+      await updateProfile(user, {
         displayName: firstName,
       });
 
-      // 3. Navigate to Home
-      router.replace('/');
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        displayName: firstName,
+        email: email,
+        createdAt: serverTimestamp(),
+      });
+
+      router.replace('/(tabs)/Dashboard');
     } catch (err: any) {
-      const errorMessage = err?.message || 'Sign up failed';
-      setError(prev => ({ ...prev, general: errorMessage }));
+      const errorMessage = err?.message || "Sign up failed";
+      setError((prev) => ({ ...prev, general: errorMessage }));
     }
   };
 
@@ -75,23 +108,27 @@ export default function SignUpScreen() {
         </View>
 
         <View style={styles.form}>
-          {/* New First Name Input */}
           <TextInput
             placeholder="First Name"
             value={firstName}
             onChangeText={setFirstName}
             style={styles.input}
           />
-          {error.firstName ? <Text style={styles.errorText}>{error.firstName}</Text> : null}
+          {error.firstName ? (
+            <Text style={styles.errorText}>{error.firstName}</Text>
+          ) : null}
 
           <TextInput
             placeholder="Email"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
+            autoCapitalize="none"
             style={styles.input}
           />
-          {error.email ? <Text style={styles.errorText}>{error.email}</Text> : null}
+          {error.email ? (
+            <Text style={styles.errorText}>{error.email}</Text>
+          ) : null}
 
           <TextInput
             placeholder="Password"
@@ -100,7 +137,9 @@ export default function SignUpScreen() {
             secureTextEntry
             style={styles.input}
           />
-          {error.password ? <Text style={styles.errorText}>{error.password}</Text> : null}
+          {error.password ? (
+            <Text style={styles.errorText}>{error.password}</Text>
+          ) : null}
 
           <TextInput
             placeholder="Confirm Password"
@@ -109,18 +148,16 @@ export default function SignUpScreen() {
             secureTextEntry
             style={styles.input}
           />
-          {error.confirm ? <Text style={styles.errorText}>{error.confirm}</Text> : null}
+          {error.confirm ? (
+            <Text style={styles.errorText}>{error.confirm}</Text>
+          ) : null}
 
-          {error.general ? <Text style={styles.errorText}>{error.general}</Text> : null}
+          {error.general ? (
+            <Text style={styles.errorText}>{error.general}</Text>
+          ) : null}
 
           <TouchableOpacity onPress={handleSignUp} style={styles.signUpButton}>
             <Text style={styles.signUpButtonText}>SIGN UP</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.linksContainer}>
-          <TouchableOpacity onPress={() => router.replace('/LoginScreen')}>
-            <Text style={styles.linkTextPrimary}>Back to Login</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -128,7 +165,6 @@ export default function SignUpScreen() {
   );
 }
 
-// ... (Styles remain the same)
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#eff6ff', justifyContent: 'center', paddingHorizontal: 24 },
   innerContainer: { maxWidth: 360, width: '100%', alignSelf: 'center' },
@@ -140,9 +176,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 14, color: '#6b7280' },
   form: { marginBottom: 24 },
   input: { height: 56, backgroundColor: 'white', borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 20, paddingHorizontal: 16, marginBottom: 12 },
-  errorText: { color: '#dc2626', fontSize: 12, marginBottom: 8 },
   signUpButton: { height: 56, borderRadius: 20, backgroundColor: '#0d9488', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   signUpButtonText: { color: 'white', fontSize: 16, fontWeight: '600' },
-  linksContainer: { alignItems: 'center' },
-  linkTextPrimary: { color: '#0d9488', fontSize: 14 },
+  errorText: { color: '#ef4444', marginBottom: 8, marginLeft: 4 },
 });

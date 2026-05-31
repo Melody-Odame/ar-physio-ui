@@ -2,11 +2,13 @@
   "expo": {
     "name": "ar-physio-ui",
     "slug": "ar-physio-ui",
+    "scheme": "ar-physio-app",
     "version": "1.0.0",
     "plugins": [
       "expo-router",
       "expo-asset",
       "expo-camera",
+  
       [
         "expo-splash-screen",
         {
@@ -20,7 +22,19 @@
         "expo-build-properties",
         {
           "android": {
-            "useFrameworks": "static"
+            "useFrameworks": "static",
+            "minSdkVersion": 24,
+            "ndkVersion": "27.1.12297006",
+            "manifest": {
+              "metaData": [
+                {
+                  "name": "com.google.mlkit.vision.DEPENDENCIES",
+                  "value": "pose_detection",
+                  "tools:replace": "android:value"
+                }
+              ]
+            },
+            "allowCleartext": true
           },
           "ios": {
             "useFrameworks": "static"
@@ -28,12 +42,27 @@
         }
       ],
       "expo-font",
-      
-      "expo-localization"
+      "expo-localization",
+      "react-native-vision-camera"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": false
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "a6cae907-41ad-4e1d-9690-d14f35126a85"
+      }
+    },
+    "android": {
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.arphysioapp"
     }
   }
 }

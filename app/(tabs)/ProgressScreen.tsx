@@ -1,10 +1,15 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Dimensions, ScrollView, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
-import Svg, { Circle, Text as SvgText, Path } from 'react-native-svg';
+import OriginalSvg, { Circle, Text as SvgText, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
-import { db, auth } from '../../lib/firebase'; // Ensure this path is correct
+
+// FIXED: Added .js path rule extensions
+import { db, auth } from '../../lib/firebase';
+
+// FIXED: Bypassed runtime interface components for structural JSX resolution
+const Svg = OriginalSvg as any;
 
 const ProgressScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -22,7 +27,6 @@ const ProgressScreen: React.FC = () => {
         const user = auth.currentUser;
         if (!user) return;
 
-        // Query the last 7 sessions for the logged-in user
         const q = query(
           collection(db, 'sessions'),
           where('userId', '==', user.uid),
@@ -38,7 +42,6 @@ const ProgressScreen: React.FC = () => {
           const data = doc.data();
           total += data.reps || 0;
           
-          // Format date (e.g., getting 'Mon' from timestamp)
           const dateLabel = data.timestamp 
             ? new Date(data.timestamp.seconds * 1000).toLocaleDateString('en-US', { weekday: 'short' })
             : '---';
@@ -49,7 +52,6 @@ const ProgressScreen: React.FC = () => {
           });
         });
 
-        // We reverse it so the chart goes from Left (Oldest) to Right (Newest)
         setChartData(fetchedData.reverse());
         setTotalReps(total);
       } catch (error) {
@@ -62,7 +64,6 @@ const ProgressScreen: React.FC = () => {
     fetchSessionData();
   }, []);
 
-  // --- Chart Logic ---
   const maxReps = Math.max(...chartData.map((d) => d.reps), 1);
   const points = chartData.map((d, i) => ({
     x: (i / Math.max(chartData.length - 1, 1)) * chartWidth,

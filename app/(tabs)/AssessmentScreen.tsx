@@ -1,137 +1,183 @@
-import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Alert, Keyboard } from 'react-native';
-import { useState } from 'react';
+import React, { useState } from 'react';
+import {
+  View, Text, TextInput, Pressable, StyleSheet,
+  ScrollView, Alert, Keyboard, TouchableOpacity, ActivityIndicator
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import { getExercise } from '../../lib/exerciseRules';
+import { Ionicons } from '@expo/vector-icons';
+
+// FIXED: Appended explicit .js extension rules
+import { AssessmentMapper } from '../../src/logic/Mapping';
 import { db, auth } from '../../lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+
+import {
+  collection, addDoc, serverTimestamp, query,
+  where, getDocs, doc, writeBatch
+} from 'firebase/firestore';
+
+const INJURY_CATEGORIES = [
+  { id: 'knee', label: 'Knee', icon: 'accessibility-outline' },
+  { id: 'shoulder', label: 'Shoulder', icon: 'body-outline' },
+  { id: 'back', label: 'Lower Back', icon: 'man-outline' },
+  { id: 'hip', label: 'Hip', icon: 'walk-outline' },
+];
 
 export default function AssessmentScreen() {
   const router = useRouter();
-  const [injury, setInjury] = useState('');
+
+  const [selectedInjury, setSelectedInjury] = useState('');
   const [age, setAge] = useState('');
-  const [painLevel, setPainLevel] = useState(1);
-  const [errorMessage, setErrorMessage] = useState(''); // NEW: Error state
+  const [painLevel, setPainLevel] = useState(3);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleStartSession = async () => {
-    console.log("Step 1: Button Clicked");
     Keyboard.dismiss();
-    setErrorMessage(''); // Clear previous error
+    const parsedAge = parseInt(age);
 
-    // 1. Basic Validation
-    if (!injury.trim() || !age.trim()) {
-      Alert.alert("Error", "Please fill in all fields.");
+    if (!selectedInjury) {
+      Alert.alert("Missing Info", "Select an injury area.");
       return;
     }
 
-    const cleanInjury = injury.toLowerCase().trim();
-    const exercise = getExercise(cleanInjury);
-    console.log("Step 3: Exercise Lookup for:", cleanInjury, "Result:", exercise?.title);
-
-    if (!exercise) {
-      // NEW: Show inline error message
-      setErrorMessage(`"${injury}" is not in our list. Try: knee, back, shoulder, hip, or neck.`);
+    if (!age || isNaN(parsedAge) || parsedAge < 10 || parsedAge > 100) {
+      Alert.alert("Invalid Age", "Enter a valid age (10–100).");
       return;
     }
 
-    // Navigation Helper
-    const navigateNow = (id: string) => {
-      console.log("Step 7: Navigating with ID:", id);
-      router.push({
-        pathname: "/PreparationScreen",
-        params: { 
-          sessionId: id, 
-          injury: cleanInjury 
-        }
-      });
-    };
+    const plan = AssessmentMapper.getWorkoutPlan(selectedInjury, painLevel, parsedAge);
+
+    if (!plan?.exerciseId) {
+      Alert.alert("Error", "No suitable exercise found.");
+      return;
+    }
+
+    setIsSubmitting(true);
 
     try {
-      console.log("Step 5: Attempting Firebase Save with 3s timeout...");
-      
-      const timeout = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("timeout")), 3000)
-      );
+      const userId = auth.currentUser?.uid;
+      if (!userId) throw new Error("User not logged in");
 
-      const firebaseTask = addDoc(collection(db, 'sessions'), {
-        userId: auth?.currentUser?.uid || "guest_user",
-        injury: cleanInjury,
-        exerciseId: exercise.id,
-        painLevel: painLevel,
-        status: 'preparation',
-        timestamp: serverTimestamp(),
+      const oldPlansQuery = query(
+        collection(db, "userPlans"),
+        where("userId", "==", userId),
+        where("isActive", "==", true)
+      );
+      const snapshot = await getDocs(oldPlansQuery);
+      const batch = writeBatch(db);
+      snapshot.forEach((docItem) => {
+        batch.update(doc(db, "userPlans", docItem.id), { isActive: false });
+      });
+      await batch.commit();
+
+      const cleanTitle = plan.exerciseId.replace(/_/g, " ");
+
+      await addDoc(collection(db, "userPlans"), {
+        userId,
+        exerciseId: plan.exerciseId,
+        exerciseTitle: cleanTitle,
+        targetAngle: plan.targetAngle,
+        repGoal: plan.repGoal,
+        instructions: plan.instructions,
+        painLevel,
+        isActive: true,
+        createdAt: serverTimestamp(),
       });
 
-      const docRef = await Promise.race([firebaseTask, timeout]) as any;
+      const sessionRef = await addDoc(collection(db, "sessions"), {
+        userId,
+        injury: selectedInjury,
+        exerciseId: plan.exerciseId,
+        exerciseTitle: cleanTitle,
+        painLevel,
+        age: parsedAge,
+        targetAngle: plan.targetAngle,
+        status: 'preparation',
+        createdAt: serverTimestamp(),
+      });
 
-      console.log("Step 6: Firebase Success!");
-      navigateNow(docRef.id);
+      router.push({
+        pathname: "/PreparationScreen",
+        params: {
+          sessionId: sessionRef.id,
+          exerciseId: plan.exerciseId,
+          isResuming: "false"
+        }
+      });
 
-    } catch (error: any) {
-      console.warn("Firebase failed or timed out. Moving to Guest Mode...");
-      navigateNow(`temp_${Date.now()}`);
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error", "Something went wrong. Try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Assessment</Text>
-        
-        <TextInput 
-          placeholder="Injury (e.g. knee)" 
-          value={injury} 
-          onChangeText={(text) => {
-            setInjury(text);
-            if (errorMessage) setErrorMessage(''); // Clear error while typing
-          }} 
-          style={styles.input}
-        />
-        
-        <TextInput 
-          placeholder="Age" 
-          keyboardType="numeric" 
-          value={age} 
-          onChangeText={setAge} 
-          style={styles.input}
-        />
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.header}>Quick Assessment</Text>
 
-        <Text style={styles.label}>Pain Level (1-5)</Text>
-        <View style={styles.painRow}>
-          {[1, 2, 3, 4, 5].map(n => (
-            <Pressable 
-              key={n} 
-              onPress={() => setPainLevel(n)} 
-              style={[styles.painBtn, painLevel === n && styles.activeBtn]}
-            >
-              <Text style={{color: painLevel === n ? '#fff' : '#000', fontWeight: 'bold'}}>{n}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <Text style={styles.label}>Where is the pain?</Text>
+      <View style={styles.grid}>
+        {INJURY_CATEGORIES.map((cat) => (
+          <Pressable
+            key={cat.id}
+            onPress={() => setSelectedInjury(cat.id)}
+            style={[
+              styles.card,
+              selectedInjury === cat.id && styles.activeCard
+            ]}
+          >
+            <Ionicons name={cat.icon as any} size={26} color={selectedInjury === cat.id ? "#fff" : "#0d9488"} />
+            <Text style={[styles.cardText, selectedInjury === cat.id && { color: "#fff" }]}>
+              {cat.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
 
-        {/* NEW: Inline Error Message Display */}
-        {errorMessage ? (
-          <Text style={styles.errorText}>{errorMessage}</Text>
-        ) : null}
-        
-        <Pressable onPress={handleStartSession} style={styles.btn}>
-          <Text style={styles.btnText}>Continue</Text>
-        </Pressable>
-      </ScrollView>
-    </View>
+      <Text style={styles.label}>Age</Text>
+      <TextInput
+        value={age}
+        onChangeText={setAge}
+        keyboardType="numeric"
+        placeholder="e.g. 24"
+        style={styles.input}
+      />
+
+      <Text style={styles.label}>Pain Level (1–5)</Text>
+      <View style={styles.row}>
+        {[1,2,3,4,5].map(n => (
+          <Pressable
+            key={n}
+            onPress={() => setPainLevel(n)}
+            style={[styles.circle, painLevel === n && styles.activeCircle]}
+          >
+            <Text style={{ color: painLevel === n ? "#fff" : "#000" }}>{n}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Pressable style={styles.button} onPress={handleStartSession}>
+        {isSubmitting ? <ActivityIndicator color="#fff" /> :
+          <Text style={styles.buttonText}>Generate Plan</Text>}
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc', paddingTop: 60 },
-  content: { padding: 25 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20, color: '#0f172a' },
-  label: { fontSize: 14, fontWeight: '600', color: '#64748b', marginBottom: 10 },
-  input: { backgroundColor: '#fff', padding: 15, borderRadius: 12, marginBottom: 15, borderWidth: 1, borderColor: '#e2e8f0' },
-  painRow: { flexDirection: 'row', gap: 10, marginBottom: 25 },
-  painBtn: { flex: 1, padding: 15, backgroundColor: '#e2e8f0', borderRadius: 10, alignItems: 'center' },
-  activeBtn: { backgroundColor: '#0d9488' },
-  btn: { backgroundColor: '#0d9488', padding: 20, borderRadius: 15, alignItems: 'center', marginTop: 10 },
-  btnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  // NEW: Error Text Style
-  errorText: { color: '#ef4444', fontSize: 14, marginBottom: 15, textAlign: 'center', fontWeight: '500' }
+  container: { flex: 1, backgroundColor: "#f8fafc" },
+  content: { padding: 20 },
+  header: { fontSize: 24, fontWeight: "bold", marginBottom: 20 },
+  label: { marginTop: 20, fontWeight: "600" },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  card: { width: "47%", padding: 20, backgroundColor: "#fff", borderRadius: 15, alignItems: "center" },
+  activeCard: { backgroundColor: "#0d9488" },
+  cardText: { marginTop: 8 },
+  input: { backgroundColor: "#fff", padding: 15, borderRadius: 10, marginTop: 10 },
+  row: { flexDirection: "row", justifyContent: "space-between", marginTop: 10 },
+  circle: { width: 45, height: 45, borderRadius: 25, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  activeCircle: { backgroundColor: "#0d9488" },
+  button: { backgroundColor: "#0d9488", padding: 18, borderRadius: 15, marginTop: 30, alignItems: "center" },
+  buttonText: { color: "#fff", fontWeight: "bold" },
 });

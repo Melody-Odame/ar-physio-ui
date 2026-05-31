@@ -1,0 +1,11 @@
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: ['babel-preset-expo'],
+    plugins: [
+      // If you are using React Native Reanimated, it must go here at the very end.
+      // If you are not using reanimated, you can safely delete or keep this line.
+      'react-native-reanimated/plugin',
+    ],
+  };
+};
