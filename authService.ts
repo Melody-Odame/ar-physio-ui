@@ -1,4 +1,4 @@
-import { app } from "./firebase.js"; // path to your firebase config file
+import { app } from "../ar-physio-ui/lib/firebase"; // path to your firebase config file
 import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
 
 let authInstance: any = null;
