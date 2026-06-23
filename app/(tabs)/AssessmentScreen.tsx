@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, Pressable, StyleSheet,
-  ScrollView, Alert, Keyboard, TouchableOpacity, ActivityIndicator
+  ScrollView, Alert, Keyboard, ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-
-// FIXED: Appended explicit .js extension rules
 import { AssessmentMapper } from '../../src/logic/Mapping';
-import { db, auth } from '../../lib/firebase';
-
+import { getFirebaseAuth, db } from '../../lib/firebase';
 import {
   collection, addDoc, serverTimestamp, query,
-  where, getDocs, doc, writeBatch
+  where, getDocs, doc, writeBatch,
 } from 'firebase/firestore';
 
 const INJURY_CATEGORIES = [
@@ -24,7 +21,6 @@ const INJURY_CATEGORIES = [
 
 export default function AssessmentScreen() {
   const router = useRouter();
-
   const [selectedInjury, setSelectedInjury] = useState('');
   const [age, setAge] = useState('');
   const [painLevel, setPainLevel] = useState(3);
@@ -35,43 +31,42 @@ export default function AssessmentScreen() {
     const parsedAge = parseInt(age);
 
     if (!selectedInjury) {
-      Alert.alert("Missing Info", "Select an injury area.");
+      Alert.alert('Missing Info', 'Select an injury area.');
       return;
     }
-
     if (!age || isNaN(parsedAge) || parsedAge < 10 || parsedAge > 100) {
-      Alert.alert("Invalid Age", "Enter a valid age (10–100).");
+      Alert.alert('Invalid Age', 'Enter a valid age (10–100).');
       return;
     }
 
     const plan = AssessmentMapper.getWorkoutPlan(selectedInjury, painLevel, parsedAge);
-
     if (!plan?.exerciseId) {
-      Alert.alert("Error", "No suitable exercise found.");
+      Alert.alert('Error', 'No suitable exercise found.');
       return;
     }
 
     setIsSubmitting(true);
 
     try {
+      const auth = getFirebaseAuth();
       const userId = auth.currentUser?.uid;
-      if (!userId) throw new Error("User not logged in");
+      if (!userId) throw new Error('User not logged in');
 
       const oldPlansQuery = query(
-        collection(db, "userPlans"),
-        where("userId", "==", userId),
-        where("isActive", "==", true)
+        collection(db, 'userPlans'),
+        where('userId', '==', userId),
+        where('isActive', '==', true)
       );
       const snapshot = await getDocs(oldPlansQuery);
       const batch = writeBatch(db);
       snapshot.forEach((docItem) => {
-        batch.update(doc(db, "userPlans", docItem.id), { isActive: false });
+        batch.update(doc(db, 'userPlans', docItem.id), { isActive: false });
       });
       await batch.commit();
 
-      const cleanTitle = plan.exerciseId.replace(/_/g, " ");
+      const cleanTitle = plan.exerciseId.replace(/_/g, ' ');
 
-      await addDoc(collection(db, "userPlans"), {
+      await addDoc(collection(db, 'userPlans'), {
         userId,
         exerciseId: plan.exerciseId,
         exerciseTitle: cleanTitle,
@@ -83,7 +78,7 @@ export default function AssessmentScreen() {
         createdAt: serverTimestamp(),
       });
 
-      const sessionRef = await addDoc(collection(db, "sessions"), {
+      const sessionRef = await addDoc(collection(db, 'sessions'), {
         userId,
         injury: selectedInjury,
         exerciseId: plan.exerciseId,
@@ -96,17 +91,16 @@ export default function AssessmentScreen() {
       });
 
       router.push({
-        pathname: "/PreparationScreen",
+        pathname: '/PreparationScreen',
         params: {
           sessionId: sessionRef.id,
           exerciseId: plan.exerciseId,
-          isResuming: "false"
-        }
+          isResuming: 'false',
+        },
       });
-
     } catch (error) {
       console.error(error);
-      Alert.alert("Error", "Something went wrong. Try again.");
+      Alert.alert('Error', 'Something went wrong. Try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -122,13 +116,14 @@ export default function AssessmentScreen() {
           <Pressable
             key={cat.id}
             onPress={() => setSelectedInjury(cat.id)}
-            style={[
-              styles.card,
-              selectedInjury === cat.id && styles.activeCard
-            ]}
+            style={[styles.card, selectedInjury === cat.id && styles.activeCard]}
           >
-            <Ionicons name={cat.icon as any} size={26} color={selectedInjury === cat.id ? "#fff" : "#0d9488"} />
-            <Text style={[styles.cardText, selectedInjury === cat.id && { color: "#fff" }]}>
+            <Ionicons
+              name={cat.icon as any}
+              size={26}
+              color={selectedInjury === cat.id ? '#fff' : '#0d9488'}
+            />
+            <Text style={[styles.cardText, selectedInjury === cat.id && { color: '#fff' }]}>
               {cat.label}
             </Text>
           </Pressable>
@@ -146,38 +141,40 @@ export default function AssessmentScreen() {
 
       <Text style={styles.label}>Pain Level (1–5)</Text>
       <View style={styles.row}>
-        {[1,2,3,4,5].map(n => (
+        {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
             onPress={() => setPainLevel(n)}
             style={[styles.circle, painLevel === n && styles.activeCircle]}
           >
-            <Text style={{ color: painLevel === n ? "#fff" : "#000" }}>{n}</Text>
+            <Text style={{ color: painLevel === n ? '#fff' : '#000' }}>{n}</Text>
           </Pressable>
         ))}
       </View>
 
-      <Pressable style={styles.button} onPress={handleStartSession}>
-        {isSubmitting ? <ActivityIndicator color="#fff" /> :
-          <Text style={styles.buttonText}>Generate Plan</Text>}
+      <Pressable style={styles.button} onPress={handleStartSession} disabled={isSubmitting}>
+        {isSubmitting
+          ? <ActivityIndicator color="#fff" />
+          : <Text style={styles.buttonText}>Generate Plan</Text>
+        }
       </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f8fafc" },
+  container: { flex: 1, backgroundColor: '#f8fafc' },
   content: { padding: 20 },
-  header: { fontSize: 24, fontWeight: "bold", marginBottom: 20 },
-  label: { marginTop: 20, fontWeight: "600" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  card: { width: "47%", padding: 20, backgroundColor: "#fff", borderRadius: 15, alignItems: "center" },
-  activeCard: { backgroundColor: "#0d9488" },
+  header: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },
+  label: { marginTop: 20, fontWeight: '600' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  card: { width: '47%', padding: 20, backgroundColor: '#fff', borderRadius: 15, alignItems: 'center' },
+  activeCard: { backgroundColor: '#0d9488' },
   cardText: { marginTop: 8 },
-  input: { backgroundColor: "#fff", padding: 15, borderRadius: 10, marginTop: 10 },
-  row: { flexDirection: "row", justifyContent: "space-between", marginTop: 10 },
-  circle: { width: 45, height: 45, borderRadius: 25, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  activeCircle: { backgroundColor: "#0d9488" },
-  button: { backgroundColor: "#0d9488", padding: 18, borderRadius: 15, marginTop: 30, alignItems: "center" },
-  buttonText: { color: "#fff", fontWeight: "bold" },
+  input: { backgroundColor: '#fff', padding: 15, borderRadius: 10, marginTop: 10 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  circle: { width: 45, height: 45, borderRadius: 25, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  activeCircle: { backgroundColor: '#0d9488' },
+  button: { backgroundColor: '#0d9488', padding: 18, borderRadius: 15, marginTop: 30, alignItems: 'center' },
+  buttonText: { color: '#fff', fontWeight: 'bold' },
 });

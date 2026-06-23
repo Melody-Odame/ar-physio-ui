@@ -1,44 +1,29 @@
-//index
-import * as FirebaseAuth from "firebase/auth";
-const signInWithEmailAndPassword = (FirebaseAuth as any).signInWithEmailAndPassword;
-import { auth } from "../../lib/firebase";
-import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  ActivityIndicator,
+  StyleSheet, Text, TextInput, TouchableOpacity,
+  View, ActivityIndicator,
 } from 'react-native';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { getFirebaseAuth } from '../../lib/firebase';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const [error, setError] = useState({
-    email: '',
-    password: '',
-    general: '',
-  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState({ email: '', password: '', general: '' });
 
   const router = useRouter();
 
   const getFriendlyError = (err: any) => {
     switch (err.code) {
-      case 'auth/invalid-email':
-        return 'Invalid email format';
-      case 'auth/user-not-found':
-        return 'No account found with this email';
-      case 'auth/wrong-password':
-        return 'Incorrect password';
-      case 'auth/too-many-requests':
-        return 'Too many attempts. Try again later';
-      default:
-        return 'Login failed. Please try again';
+      case 'auth/invalid-email': return 'Invalid email format';
+      case 'auth/user-not-found': return 'No account found with this email';
+      case 'auth/wrong-password': return 'Incorrect password';
+      case 'auth/too-many-requests': return 'Too many attempts. Try again later';
+      default: return 'Login failed. Please try again';
     }
   };
 
@@ -64,13 +49,11 @@ export default function LoginScreen() {
 
     try {
       setLoading(true);
+      const auth = getFirebaseAuth();
       await signInWithEmailAndPassword(auth, email, password);
       router.replace('/(tabs)/Dashboard');
     } catch (err: any) {
-      setError((prev) => ({
-        ...prev,
-        general: getFriendlyError(err),
-      }));
+      setError((prev) => ({ ...prev, general: getFriendlyError(err) }));
     } finally {
       setLoading(false);
     }
@@ -99,46 +82,50 @@ export default function LoginScreen() {
             returnKeyType="done"
             style={[styles.input, error.email ? styles.inputError : null]}
           />
-          {error.email ? <Text style={styles.errorText}>{error.email}</Text> : null}
+          {!!error.email && <Text style={styles.errorText}>{error.email}</Text>}
 
-          <TextInput
-            placeholder="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            returnKeyType="done"
-            style={[styles.input, error.password ? styles.inputError : null]}
-          />
-          {error.password ? <Text style={styles.errorText}>{error.password}</Text> : null}
-          {error.general ? <Text style={styles.errorText}>{error.general}</Text> : null}
+          <View style={styles.passwordContainer}>
+            <TextInput
+              placeholder="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              returnKeyType="done"
+              style={styles.passwordInput}
+            />
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              style={styles.eyeIcon}
+            >
+              <Ionicons
+                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                size={22}
+                color="#94a3b8"
+              />
+            </TouchableOpacity>
+          </View>
+          {!!error.password && <Text style={styles.errorText}>{error.password}</Text>}
+          {!!error.general && <Text style={styles.errorText}>{error.general}</Text>}
 
           <TouchableOpacity
             onPress={handleLogin}
             style={[styles.loginButton, loading && { opacity: 0.6 }]}
             disabled={loading}
           >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.loginButtonText}>LOGIN</Text>
-            )}
+            {loading
+              ? <ActivityIndicator color="#fff" />
+              : <Text style={styles.loginButtonText}>LOGIN</Text>
+            }
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.biometricButton} disabled>
-            <MaterialIcons
-              name="fingerprint"
-              size={20}
-              color="#94a3b8"
-              style={{ marginRight: 8 }}
-            />
-            <Text style={styles.biometricTextDisabled}>
-              Biometrics (Coming Soon)
-            </Text>
+            <Ionicons name="finger-print-outline" size={20} color="#94a3b8" style={{ marginRight: 8 }} />
+            <Text style={styles.biometricTextDisabled}>Biometrics (Coming Soon)</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.linksContainer}>
-          <TouchableOpacity onPress={() => router.push('/SignUpScreen')}>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/SignUpScreen')}>
             <Text style={styles.linkTextPrimary}>Sign Up</Text>
           </TouchableOpacity>
           <TouchableOpacity>
@@ -162,6 +149,9 @@ const styles = StyleSheet.create({
   form: { marginBottom: 24 },
   input: { height: 56, backgroundColor: 'white', borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 20, paddingHorizontal: 16, marginBottom: 12 },
   inputError: { borderColor: '#ef4444' },
+  passwordContainer: { flexDirection: 'row', height: 56, backgroundColor: 'white', borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 20, marginBottom: 12, alignItems: 'center' },
+  passwordInput: { flex: 1, height: '100%', paddingHorizontal: 16 },
+  eyeIcon: { paddingHorizontal: 16, height: '100%', justifyContent: 'center' },
   loginButton: { height: 56, borderRadius: 20, backgroundColor: '#0d9488', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   loginButtonText: { color: 'white', fontSize: 16, fontWeight: '600' },
   biometricButton: { flexDirection: 'row', height: 56, borderRadius: 20, borderWidth: 1, borderColor: '#e5e7eb', backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', opacity: 0.6 },

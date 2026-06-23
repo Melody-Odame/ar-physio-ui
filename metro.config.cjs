@@ -1,12 +1,8 @@
+// metro.config.cjs
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// Add 'glb' and 'gltf' to the assets list
-config.resolver.assetExts.push('glb', 'gltf', 'task');
-config.resolver.sourceExts.push('mjs');
+config.resolver.sourceExts = [...config.resolver.sourceExts, 'cjs'];
 
 module.exports = config;
-
-
-

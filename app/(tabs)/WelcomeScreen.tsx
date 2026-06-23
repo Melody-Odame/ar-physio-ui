@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { auth, db } from "../../lib/firebase";
+import { getFirebaseAuth, db } from "../../lib/firebase";
+
 
 // FIXED: Cleaned up native imports and decoupled type assignments 
 // @ts-ignore
@@ -19,20 +20,21 @@ import {
   where 
 } from 'firebase/firestore';
 
+
+
 export default function HomeScreen() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    const auth = getFirebaseAuth();
+
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
     });
     return unsubscribe;
 
-    const fetchLastSession = async () => {
-      const q = query(collection(db, "sessions"), orderBy("startedAt", "desc"), limit(1));
-      const querySnapshot = await getDocs(q);
-    };
+    
   }, []);
 
   const handleStartSession = () => router.push('/AssessmentScreen');

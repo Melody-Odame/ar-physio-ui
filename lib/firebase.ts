@@ -1,9 +1,8 @@
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-
-// FIXED: Using namespace import to bypass strict module definition checks for auth
-import * as FirebaseAuth from "firebase/auth";
-import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
+// lib/firebase.ts
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
   apiKey: "AIzaSyC4eHdNhk_wPxgDtDIB14D6HdWMCtxNmiA",
@@ -14,15 +13,18 @@ const firebaseConfig = {
   appId: "1:722996099602:web:398a0f565bec8c1cbb76cb",
 };
 
-// 1. Initialize App safely
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// 2. Initialize Auth safely using the instantiated namespace object cast to any
-const auth = (FirebaseAuth as any).initializeAuth(app, {
-  persistence: (FirebaseAuth as any).getReactNativePersistence(ReactNativeAsyncStorage),
-});
+let _auth: ReturnType<typeof initializeAuth> | null = null;
 
-// 3. Initialize Firestore
-const db = getFirestore(app);
+export function getFirebaseAuth() {
+  if (!_auth) {
+    _auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(ReactNativeAsyncStorage),
+    });
+  }
+  return _auth;
+}
 
-export { app, auth, db };
+export const db = getFirestore(app);
+export { app };

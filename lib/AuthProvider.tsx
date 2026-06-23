@@ -1,10 +1,11 @@
 // lib/AuthProvider.tsx
 import React, { createContext, useEffect, useState, ReactNode } from "react";
-import { auth } from "../firebase"; // adjust the path to your firebase.ts
-import { onAuthStateChanged, User } from "firebase/auth";
+import { auth } from "../lib//firebaseAuth"; 
+// FIXED: Completely removed the direct { onAuthStateChanged } import that was causing the error
+import * as FirebaseAuth from "firebase/auth";
 
 interface AuthContextProps {
-  user: User | null;
+  user: any | null;
 }
 
 export const AuthContext = createContext<AuthContextProps>({ user: null });
@@ -14,20 +15,26 @@ interface Props {
 }
 
 export default function AuthProvider({ children }: Props) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+    // We safely pull the method directly out of the broad namespace to bypass the IDE glitch
+    const onAuthStateChangedFn = (FirebaseAuth as any).onAuthStateChanged;
+    
+    if (onAuthStateChangedFn) {
+      const unsubscribe = onAuthStateChangedFn(auth, (firebaseUser: any) => {
+        setUser(firebaseUser);
+        setLoading(false);
+      });
+      return unsubscribe;
+    } else {
       setLoading(false);
-    });
-
-    return unsubscribe;
+    }
   }, []);
 
   if (loading) {
-    return null; // or a splash/loading screen
+    return null; 
   }
 
   return <AuthContext.Provider value={{ user }}>{children}</AuthContext.Provider>;

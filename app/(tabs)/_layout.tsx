@@ -1,27 +1,66 @@
-import { Stack } from "expo-router";
-import React from "react";
-import { LogBox } from "react-native";
-//import AuthProvider from "../lib/AuthProvider"; // Double check this path
+import { Tabs } from 'expo-router';
+import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
 
-// Silence the persistent Firebase Auth warning
-LogBox.ignoreLogs([
-  "@firebase/auth: Auth (10.14.1): You are initializing Firebase Auth",
-]);
-
-export default function RootLayout() {
+export default function TabLayout() {
   return (
-    //  <AuthProvider>
-    <Stack
+    <Tabs
       screenOptions={{
-        headerShown: false, // This hides the "(tabs)" and the top bar everywhere
+        headerShown: false,
+        tabBarActiveTintColor: '#0d9488',
+        tabBarInactiveTintColor: '#94a3b8',
+        tabBarStyle: {
+          backgroundColor: '#fff',
+          borderTopColor: '#e2e8f0',
+          height: 60,
+          paddingBottom: 8,
+        },
       }}
     >
-      {/* You don't need to list every screen here, Stack will find them automatically */}
-      <Stack.Screen name="(tabs)/index" />
-      <Stack.Screen name="(tabs)/Dashboard" />
-      <Stack.Screen name="(tabs)/WelcomeScreen" />
-      <Stack.Screen name="(tabs)/ExerciseScreen" />
-    </Stack>
-    //</AuthProvider>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Login',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="log-in-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="Dashboard"
+        options={{
+          title: 'Dashboard',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="bar-chart-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="AssessmentScreen"
+        options={{
+          title: 'Assess',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="body-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="ProgressScreen"
+        options={{
+          title: 'Progress',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="trending-up-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      {/* Hidden screens — navigated to directly, no tab shown */}
+      <Tabs.Screen name="WelcomeScreen" options={{ href: null }} />
+      <Tabs.Screen name="SignUpScreen" options={{ href: null }} />
+      <Tabs.Screen name="ForgotPasswordScreen" options={{ href: null }} />
+      <Tabs.Screen name="RemindersScreen" options={{ href: null }} />
+      <Tabs.Screen name="SessionSummaryScreen" options={{ href: null }} />
+      <Tabs.Screen name="ExerciseScreen" options={{ href: null }} />
+      <Tabs.Screen name="PreparationScreen" options={{ href: null }} />
+    </Tabs>
   );
 }
