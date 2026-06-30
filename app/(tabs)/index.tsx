@@ -1,21 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet, Text, TextInput, TouchableOpacity,
   View, ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { getFirebaseAuth } from '../../lib/firebase';
+import auth from '@react-native-firebase/auth';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [error, setError] = useState({ email: '', password: '', general: '' });
 
   const router = useRouter();
+
+  // Auto-redirect if already logged in
+  useEffect(() => {
+    const unsubscribe = auth().onAuthStateChanged((user) => {
+      if (user) {
+        router.replace('/(tabs)/Dashboard');
+      } else {
+        setCheckingAuth(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const getFriendlyError = (err: any) => {
     switch (err.code) {
@@ -39,18 +51,15 @@ export default function LoginScreen() {
       setError((prev) => ({ ...prev, email: 'Invalid email format' }));
       hasError = true;
     }
-
     if (!password) {
       setError((prev) => ({ ...prev, password: 'Password is required' }));
       hasError = true;
     }
-
     if (hasError) return;
 
     try {
       setLoading(true);
-      const auth = getFirebaseAuth();
-      await signInWithEmailAndPassword(auth, email, password);
+      await auth().signInWithEmailAndPassword(email, password);
       router.replace('/(tabs)/Dashboard');
     } catch (err: any) {
       setError((prev) => ({ ...prev, general: getFriendlyError(err) }));
@@ -58,6 +67,21 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
+
+  // Show spinner while checking auth state on app open
+  if (checkingAuth) {
+    return (
+      <View style={styles.splashContainer}>
+        <View style={styles.logoOuter}>
+          <View style={styles.logoInner}>
+            <Text style={styles.logoEmoji}>💪</Text>
+          </View>
+        </View>
+        <Text style={styles.title}>PhysioAR</Text>
+        <ActivityIndicator size="large" color="#0d9488" style={{ marginTop: 24 }} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -79,7 +103,6 @@ export default function LoginScreen() {
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
-            returnKeyType="done"
             style={[styles.input, error.email ? styles.inputError : null]}
           />
           {!!error.email && <Text style={styles.errorText}>{error.email}</Text>}
@@ -90,7 +113,6 @@ export default function LoginScreen() {
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
-              returnKeyType="done"
               style={styles.passwordInput}
             />
             <TouchableOpacity
@@ -138,6 +160,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  splashContainer: { flex: 1, backgroundColor: '#f0fdfa', alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: '#eff6ff', justifyContent: 'center', paddingHorizontal: 24 },
   innerContainer: { maxWidth: 360, width: '100%', alignSelf: 'center' },
   logoContainer: { alignItems: 'center', marginBottom: 48 },

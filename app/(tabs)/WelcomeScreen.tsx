@@ -2,44 +2,42 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { getFirebaseAuth, db } from "../../lib/firebase";
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
+import type { FirebaseAuthTypes } from '@react-native-firebase/auth';
 
-
-// FIXED: Cleaned up native imports and decoupled type assignments 
-// @ts-ignore
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-// @ts-ignore
-import type { User } from "firebase/auth";
-
-import { 
-  collection, 
-  query, 
-  orderBy, 
-  limit, 
-  getDocs, 
-  where 
-} from 'firebase/firestore';
-
-
-
-export default function HomeScreen() {
+export default function WelcomeScreen() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<FirebaseAuthTypes.User | null>(null);
+  const [lastSession, setLastSession] = useState<string | null>(null);
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
-
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
+    const unsubscribe = auth().onAuthStateChanged(async (u) => {
       setUser(u);
+      if (u) {
+        try {
+          const snapshot = await firestore()
+            .collection('sessions')
+            .where('userId', '==', u.uid)
+            .orderBy('createdAt', 'desc')
+            .limit(1)
+            .get();
+
+          if (!snapshot.empty) {
+            const data = snapshot.docs[0].data();
+            setLastSession(data?.exerciseTitle || null);
+          }
+        } catch (e) {
+          // No sessions yet
+        }
+      }
     });
     return unsubscribe;
-
-    
   }, []);
 
-  const handleStartSession = () => router.push('/AssessmentScreen');
-  const handleViewProgress = () => router.push('/ProgressScreen');
-  const handleSetReminder = () =>  router.push('/RemindersScreen');
+  const handleStartSession = () => router.push('/(tabs)/AssessmentScreen');
+  const handleViewProgress = () => router.push('/(tabs)/ProgressScreen');
+  const handleSetReminder = () => router.push('/(tabs)/RemindersScreen');
 
   return (
     <View style={styles.container}>
@@ -53,16 +51,23 @@ export default function HomeScreen() {
       <View style={styles.card}>
         <View style={styles.rowBetween}>
           <Text style={styles.muted}>Last session</Text>
-          <View style={styles.badge}></View>
+          {lastSession && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{lastSession}</Text>
+            </View>
+          )}
         </View>
-        <View style={{ marginTop: 8 }}>
-          <View style={styles.rowBetween}></View>
-        </View>
+        {!lastSession && (
+          <Text style={[styles.muted, { marginTop: 8 }]}>No sessions yet</Text>
+        )}
       </View>
 
       <View style={styles.card}>
         <View style={styles.rowBetween}>
           <Text style={styles.muted}>Current Progress</Text>
+        </View>
+        <View style={styles.progressBackground}>
+          <View style={[styles.progressFill, { width: '40%' }]} />
         </View>
       </View>
 
@@ -71,7 +76,6 @@ export default function HomeScreen() {
           <Text style={styles.primaryText}>Start New Session</Text>
           <Ionicons name="chevron-forward" size={20} color="#fff" />
         </PrimaryButton>
-
         <OutlineButton onPress={handleViewProgress} label="View Progress" />
         <OutlineButton onPress={handleSetReminder} label="Set Reminder" />
       </View>
@@ -79,16 +83,8 @@ export default function HomeScreen() {
   );
 }
 
-function ProgressBar({ value }: { value: number }) {
-  return (
-    <View style={styles.progressBackground}>
-      <View style={[styles.progressFill, { width: `${value}%` }]} />
-    </View>
-  );
-}
-
-// @ts-ignore
 type ButtonProps = { children: React.ReactNode; onPress: () => void };
+
 function PrimaryButton({ children, onPress }: ButtonProps) {
   return (
     <Pressable style={styles.primaryButton} onPress={onPress}>
@@ -113,12 +109,9 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 16 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   muted: { color: '#6b7280' },
-  value: { color: '#1f2937', fontWeight: '500' },
   badge: { backgroundColor: '#dcfce7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { color: '#15803d', fontSize: 12, fontWeight: '600' },
-  highlight: { color: '#0d9488', fontWeight: '600' },
-  streak: { marginTop: 8, fontSize: 13, color: '#6b7280' },
-  progressBackground: { height: 8, backgroundColor: '#e5e7eb', borderRadius: 999, marginTop: 6, overflow: 'hidden' },
+  progressBackground: { height: 8, backgroundColor: '#e5e7eb', borderRadius: 999, marginTop: 12, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: '#14b8a6' },
   actions: { marginTop: 8, gap: 12 },
   primaryButton: { backgroundColor: '#0d9488', height: 56, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },

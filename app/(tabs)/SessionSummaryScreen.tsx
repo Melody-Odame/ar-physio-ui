@@ -39,7 +39,7 @@ export default function SessionSummaryScreen() {
       }
       
       // 3. Navigate back to Dashboard
-      router.replace('/');
+      router.replace('/(tabs)/Dashboard');
     } catch (error) {
       console.error("Error saving progress:", error);
       router.replace('/');

@@ -1,22 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <application
-    android:usesCleartextTraffic="true"
-    android:label="@string/app_name"
-    android:icon="@mipmap/ic_launcher"
-    android:roundIcon="@mipmap/ic_launcher_round"
-    android:allowBackup="true"
-    android:theme="@style/AppTheme"
-    tools:replace="android:usesCleartextTraffic">
-    
-    <!-- Fix ML Kit conflict -->
-    <meta-data
-        android:name="com.google.mlkit.vision.DEPENDENCIES"
-        android:value="pose_detection"
-        tools:replace="android:value" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
 
-</application>
-
+    <application android:usesCleartextTraffic="true" tools:targetApi="28" tools:ignore="GoogleAppIndexingWarning" tools:replace="android:usesCleartextTraffic" />
 </manifest>

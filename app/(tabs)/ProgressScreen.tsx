@@ -1,13 +1,9 @@
-import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import {
-  Dimensions, ScrollView, StyleSheet, Text,
-  View, ActivityIndicator,
-} from 'react-native';
+import { Dimensions, ScrollView, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import OriginalSvg, { Circle, Text as SvgText, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
-import { getFirebaseAuth, db } from '../../lib/firebase';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 
 const Svg = OriginalSvg as any;
 
@@ -24,22 +20,20 @@ const ProgressScreen: React.FC = () => {
   useEffect(() => {
     const fetchSessionData = async () => {
       try {
-        const auth = getFirebaseAuth();
-        const user = auth.currentUser;
+        const user = auth().currentUser;
         if (!user) return;
 
-        const q = query(
-          collection(db, 'sessions'),
-          where('userId', '==', user.uid),
-          orderBy('createdAt', 'desc'),
-          limit(7)
-        );
+        const snapshot = await firestore()
+          .collection('sessions')
+          .where('userId', '==', user.uid)
+          .orderBy('createdAt', 'desc')
+          .limit(7)
+          .get();
 
-        const querySnapshot = await getDocs(q);
         const fetchedData: { date: string; reps: number }[] = [];
         let total = 0;
 
-        querySnapshot.forEach((doc) => {
+        snapshot.forEach((doc) => {
           const data = doc.data();
           total += data.reps || 0;
           const dateLabel = data.createdAt
@@ -107,10 +101,7 @@ const ProgressScreen: React.FC = () => {
               {points.map((p, i) => (
                 <React.Fragment key={i}>
                   <Circle cx={p.x} cy={p.y} r={5} fill="#0D9488" />
-                  <SvgText
-                    x={p.x} y={chartHeight + 25}
-                    fontSize="10" fill="#9CA3AF" textAnchor="middle"
-                  >
+                  <SvgText x={p.x} y={chartHeight + 25} fontSize="10" fill="#9CA3AF" textAnchor="middle">
                     {chartData[i].date}
                   </SvgText>
                 </React.Fragment>

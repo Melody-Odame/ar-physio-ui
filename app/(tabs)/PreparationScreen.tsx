@@ -1,4 +1,4 @@
-// PreparationScreen.tsx (IMPROVED)
+// PreparationScreen.tsx (FIXED)
 
 import React from "react";
 import { Pressable, StyleSheet, Text, View, Alert } from "react-native";
@@ -7,9 +7,19 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 export default function PreparationScreen() {
   const router = useRouter();
-  const { sessionId, exerciseId, isResuming } = useLocalSearchParams();
+  
+  // ✅ FIX: Extract all missing parameter values from the router context so they exist in scope
+  const { 
+    sessionId, 
+    exerciseId, 
+    isResuming, 
+    targetAngle, 
+    repGoal, 
+    tolerance, 
+    injury 
+  } = useLocalSearchParams();
 
-  // ❌ Prevent silent crashes
+  // Prevent silent crashes
   if (!exerciseId) {
     Alert.alert("Error", "Missing exercise data");
     router.back();
@@ -48,7 +58,7 @@ export default function PreparationScreen() {
       <Text style={styles.title}>{prep.title}</Text>
       <Text style={styles.desc}>{prep.desc}</Text>
 
-      {/* 🔥 NEW: UX clarity */}
+      {/* UX clarity */}
       <View style={styles.tipBox}>
         <Text style={styles.tip}>
           • Ensure good lighting{"\n"}• Keep your full body visible{"\n"}•
@@ -61,7 +71,8 @@ export default function PreparationScreen() {
         onPress={() =>
           router.push({
             pathname: "/(tabs)/ExerciseScreen",
-            params: { sessionId, exerciseId, isResuming },
+            // ✅ These parameters will now forward beautifully without compilation errors!
+            params: { sessionId, exerciseId, targetAngle, repGoal, tolerance, injury, isResuming },
           })
         }
       >
@@ -75,12 +86,12 @@ export default function PreparationScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-    backgroundColor: "#f8fafc",
-  },
+  flex: 1,
+  alignItems: "center",
+  justifyContent: "center", // ✅ Correct property name
+  padding: 20,
+  backgroundColor: "#f8fafc",
+},
   title: { fontSize: 24, fontWeight: "bold", marginTop: 20 },
   desc: { fontSize: 16, color: "#64748b", marginTop: 10, textAlign: "center" },
   tipBox: {

@@ -1,66 +1,144 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+
         tabBarActiveTintColor: '#0d9488',
         tabBarInactiveTintColor: '#94a3b8',
+
         tabBarStyle: {
-          backgroundColor: '#fff',
-          borderTopColor: '#e2e8f0',
-          height: 60,
-          paddingBottom: 8,
+          backgroundColor: '#ffffff',
+          borderTopColor: '#e5e7eb',
+          borderTopWidth: 1,
+          height: 70 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 8,
+        },
+
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
         },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Login',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="log-in-outline" size={size} color={color} />
-          ),
-        }}
-      />
+      {/* Dashboard */}
       <Tabs.Screen
         name="Dashboard"
         options={{
-          title: 'Dashboard',
+          title: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart-outline" size={size} color={color} />
+            <Ionicons
+              name="home"
+              size={size}
+              color={color}
+            />
           ),
         }}
       />
+
+      {/* Assessment */}
       <Tabs.Screen
         name="AssessmentScreen"
         options={{
           title: 'Assess',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="body-outline" size={size} color={color} />
+            <Ionicons
+              name="body"
+              size={size}
+              color={color}
+            />
           ),
         }}
       />
+
+      {/* Progress */}
       <Tabs.Screen
         name="ProgressScreen"
         options={{
           title: 'Progress',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="trending-up-outline" size={size} color={color} />
+            <Ionicons
+              name="stats-chart"
+              size={size}
+              color={color}
+            />
           ),
         }}
       />
-      {/* Hidden screens — navigated to directly, no tab shown */}
-      <Tabs.Screen name="WelcomeScreen" options={{ href: null }} />
-      <Tabs.Screen name="SignUpScreen" options={{ href: null }} />
-      <Tabs.Screen name="ForgotPasswordScreen" options={{ href: null }} />
-      <Tabs.Screen name="RemindersScreen" options={{ href: null }} />
-      <Tabs.Screen name="SessionSummaryScreen" options={{ href: null }} />
-      <Tabs.Screen name="ExerciseScreen" options={{ href: null }} />
-      <Tabs.Screen name="PreparationScreen" options={{ href: null }} />
+
+      {/* Reminders */}
+      <Tabs.Screen
+        name="RemindersScreen"
+        options={{
+          title: 'Reminders',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="notifications"
+              size={size}
+              color={color}
+            />
+          ),
+        }}
+      />
+
+      {/* Hidden Screens */}
+
+      <Tabs.Screen
+        name="index"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="WelcomeScreen"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="SignUpScreen"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="ForgotPasswordScreen"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="ExerciseScreen"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="PreparationScreen"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="SessionSummaryScreen"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }

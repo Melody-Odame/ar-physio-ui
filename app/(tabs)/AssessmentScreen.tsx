@@ -6,11 +6,8 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AssessmentMapper } from '../../src/logic/Mapping';
-import { getFirebaseAuth, db } from '../../lib/firebase';
-import {
-  collection, addDoc, serverTimestamp, query,
-  where, getDocs, doc, writeBatch,
-} from 'firebase/firestore';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 
 const INJURY_CATEGORIES = [
   { id: 'knee', label: 'Knee', icon: 'accessibility-outline' },
@@ -48,25 +45,25 @@ export default function AssessmentScreen() {
     setIsSubmitting(true);
 
     try {
-      const auth = getFirebaseAuth();
-      const userId = auth.currentUser?.uid;
+      const userId = auth().currentUser?.uid;
       if (!userId) throw new Error('User not logged in');
 
-      const oldPlansQuery = query(
-        collection(db, 'userPlans'),
-        where('userId', '==', userId),
-        where('isActive', '==', true)
-      );
-      const snapshot = await getDocs(oldPlansQuery);
-      const batch = writeBatch(db);
-      snapshot.forEach((docItem) => {
-        batch.update(doc(db, 'userPlans', docItem.id), { isActive: false });
+      // Deactivate old plans
+      const oldPlans = await firestore()
+        .collection('userPlans')
+        .where('userId', '==', userId)
+        .where('isActive', '==', true)
+        .get();
+
+      const batch = firestore().batch();
+      oldPlans.forEach((d) => {
+        batch.update(d.ref, { isActive: false });
       });
       await batch.commit();
 
       const cleanTitle = plan.exerciseId.replace(/_/g, ' ');
 
-      await addDoc(collection(db, 'userPlans'), {
+      await firestore().collection('userPlans').add({
         userId,
         exerciseId: plan.exerciseId,
         exerciseTitle: cleanTitle,
@@ -75,10 +72,10 @@ export default function AssessmentScreen() {
         instructions: plan.instructions,
         painLevel,
         isActive: true,
-        createdAt: serverTimestamp(),
+        createdAt: firestore.FieldValue.serverTimestamp(),
       });
 
-      const sessionRef = await addDoc(collection(db, 'sessions'), {
+      const sessionRef = await firestore().collection('sessions').add({
         userId,
         injury: selectedInjury,
         exerciseId: plan.exerciseId,
@@ -87,7 +84,7 @@ export default function AssessmentScreen() {
         age: parsedAge,
         targetAngle: plan.targetAngle,
         status: 'preparation',
-        createdAt: serverTimestamp(),
+        createdAt: firestore.FieldValue.serverTimestamp(),
       });
 
       router.push({
@@ -95,8 +92,13 @@ export default function AssessmentScreen() {
         params: {
           sessionId: sessionRef.id,
           exerciseId: plan.exerciseId,
+          targetAngle: String(plan.targetAngle),
+          repGoal: String(plan.repGoal),
+          tolerance: String(plan.tolerance),
+          injury: selectedInjury,
           isResuming: 'false',
         },
+        
       });
     } catch (error) {
       console.error(error);
