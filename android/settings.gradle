@@ -36,4 +36,17 @@ rootProject.name = 'ar-physio-ui'
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
+
+include ':UnityExport'
+project(':UnityExport').projectDir = new File(
+    rootProject.projectDir,
+    '../unity/builds/android/UnityExport/unityLibrary'
+)
+
+include ':react-native-unity-view'
+project(':react-native-unity-view').projectDir = new File(
+    rootProject.projectDir,
+    '../node_modules/react-native-unity-view/android'
+)
+
 includeBuild(expoAutolinking.reactNativeGradlePlugin)

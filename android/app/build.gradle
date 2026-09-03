@@ -82,7 +82,7 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 android {
-    ndkVersion rootProject.ext.ndkVersion
+    
 
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
@@ -179,6 +179,8 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    implementation files('../../unity/builds/android/UnityExport/unityLibrary/libs/mediapipe_android.aar')
 }
 
 apply plugin: 'com.google.gms.google-services'

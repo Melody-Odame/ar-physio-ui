@@ -3,9 +3,9 @@ import {
   EXERCISE_DB,
   getExerciseId,
   getRepGoal,
-  getTolerance,
   getTargetAngle,
-} from '../engines/ExerciseDatabase';
+  getTolerance,
+} from "../engines/ExerciseDatabase";
 
 export const AssessmentMapper = {
   getWorkoutPlan: (injury: string, painLevel: number, age: number) => {
@@ -14,11 +14,11 @@ export const AssessmentMapper = {
 
     if (!exercise) {
       return {
-        exerciseId: 'SHALLOW_SQUAT',
+        exerciseId: "SHALLOW_SQUAT",
         targetAngle: 120,
         repGoal: 8,
         tolerance: 20,
-        instructions: 'Bend knees gently.',
+        instructions: "Bend knees gently.",
       };
     }
 

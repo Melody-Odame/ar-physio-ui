@@ -141,6 +141,27 @@ dist
 expo-env.d.ts
 # @end expo-cli
 
-# Expo and Native Android builds
+ # Expo
 .expo/
-android/
+
+# Node
+node_modules/
+
+# Unity generated/cache folders
+unity/Library/
+unity/Temp/
+unity/Obj/
+unity/Logs/
+unity/UserSettings/
+unity/MemoryCaptures/
+
+# Unity generated builds/exports
+unity/builds/
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+
+# Unity export and crash logs
+unity/
+android/unity-crash.txt

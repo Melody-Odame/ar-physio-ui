@@ -1,3 +1,4 @@
+//index.tsx
 import React, { useState, useEffect } from 'react';
 import {
   StyleSheet, Text, TextInput, TouchableOpacity,
@@ -147,7 +148,7 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.linksContainer}>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/SignUpScreen')}>
+          <TouchableOpacity onPress={() => router.push('/SignUpScreen')}>
             <Text style={styles.linkTextPrimary}>Sign Up</Text>
           </TouchableOpacity>
           <TouchableOpacity>
